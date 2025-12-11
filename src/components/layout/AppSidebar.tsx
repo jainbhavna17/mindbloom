@@ -1,16 +1,16 @@
-import { 
-  Home, 
-  LayoutDashboard, 
-  Play, 
-  Dna, 
-  Bot, 
-  Users, 
+import {
+  Home,
+  LayoutDashboard,
+  Play,
+  Dna,
+  Bot,
+  Users,
   UserCog,
   Settings,
   LogOut
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
-import mascot from "@/assets/mascot.png";
+import logo from "@/assets/logo.png";
 import {
   Sidebar,
   SidebarContent,
@@ -46,7 +46,7 @@ export function AppSidebar() {
     <Sidebar collapsible="icon" className="border-r-0">
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-3">
-          <img src={mascot} alt="NeuroNest Owl" className="w-10 h-10 object-contain" />
+          <img src={logo} alt="NeuroNest Logo" className="w-10 h-10 object-contain" />
           {!isCollapsed && (
             <div>
               <h1 className="text-lg font-bold text-sidebar-foreground">NeuroNest</h1>
@@ -64,8 +64,8 @@ export function AppSidebar() {
               {mainNavItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild tooltip={item.title}>
-                    <NavLink 
-                      to={item.url} 
+                    <NavLink
+                      to={item.url}
                       end={item.url === "/"}
                       className="flex items-center gap-3 text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
                       activeClassName="bg-sidebar-accent text-sidebar-foreground font-medium"
@@ -87,8 +87,8 @@ export function AppSidebar() {
               {roleNavItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild tooltip={item.title}>
-                    <NavLink 
-                      to={item.url} 
+                    <NavLink
+                      to={item.url}
                       className="flex items-center gap-3 text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
                       activeClassName="bg-sidebar-accent text-sidebar-foreground font-medium"
                     >
@@ -107,8 +107,8 @@ export function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild tooltip="Settings">
-              <NavLink 
-                to="/settings" 
+              <NavLink
+                to="/settings"
                 className="flex items-center gap-3 text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
               >
                 <Settings className="h-5 w-5" />
