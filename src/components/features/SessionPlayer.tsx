@@ -1,12 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { EmotionIndicator } from "@/components/features/EmotionIndicator";
-import { EyeTrackingOverlay } from "@/components/features/EyeTrackingOverlay";
-import { mockEyeTrackingData, mockEmotionData } from "@/lib/mockData";
+import { WebcamFaceMesh } from "@/components/features/WebcamFaceMesh";
+import { mockEmotionData } from "@/lib/mockData";
 import {
     Pause,
     Play,
@@ -14,8 +13,8 @@ import {
     Eye,
     Heart,
     Volume2,
-    Settings,
-    Maximize2
+    Maximize2,
+    Activity
 } from "lucide-react";
 
 interface SessionPlayerProps {
@@ -33,12 +32,24 @@ interface SessionPlayerProps {
 export function SessionPlayer({ session, onComplete, onNext, autoPlay = false }: SessionPlayerProps) {
     const [isPlaying, setIsPlaying] = useState(autoPlay);
     const [currentTime, setCurrentTime] = useState(0);
+
+    // Real-time metrics state
     const [attention, setAttention] = useState(65);
     const [focus, setFocus] = useState(70);
     const [engagement, setEngagement] = useState(75);
-    const [showEyeTracking, setShowEyeTracking] = useState(true);
+    const [currentEmotion, setCurrentEmotion] = useState<string>("unfocused");
+    const [emotionHistory, setEmotionHistory] = useState<{ time: string, emotion: string }[]>([]);
 
-    // Simulate real-time data updates
+    const handleMetricsUpdate = useCallback((metrics: { attention: number; emotion: string; focus: number }) => {
+        setAttention(prev => (prev * 0.8) + (metrics.attention * 0.2)); // Smooth transitions
+        setFocus(prev => (prev * 0.8) + (metrics.focus * 0.2));
+        setCurrentEmotion(metrics.emotion);
+
+        // Update engagement based on attention and focus
+        setEngagement((metrics.attention + metrics.focus) / 2);
+    }, []);
+
+    // Timer logic
     useEffect(() => {
         if (!isPlaying) return;
 
@@ -52,14 +63,17 @@ export function SessionPlayer({ session, onComplete, onNext, autoPlay = false }:
                 return prev + 1;
             });
 
-            // Simulate fluctuating metrics
-            setAttention(prev => Math.min(100, Math.max(40, prev + (Math.random() - 0.5) * 10)));
-            setFocus(prev => Math.min(100, Math.max(40, prev + (Math.random() - 0.5) * 8)));
-            setEngagement(prev => Math.min(100, Math.max(50, prev + (Math.random() - 0.5) * 6)));
+            // Update emotion history periodically
+            if (currentTime % 5 === 0) {
+                setEmotionHistory(prev => [
+                    ...prev.slice(-4),
+                    { time: formatTime(currentTime), emotion: currentEmotion }
+                ]);
+            }
         }, 1000);
 
         return () => clearInterval(interval);
-    }, [isPlaying, session.duration, onComplete]);
+    }, [isPlaying, session.duration, onComplete, currentTime, currentEmotion]);
 
     const formatTime = (seconds: number) => {
         const mins = Math.floor(seconds / 60);
@@ -68,76 +82,75 @@ export function SessionPlayer({ session, onComplete, onNext, autoPlay = false }:
     };
 
     const progressPercent = (currentTime / (session.duration * 60)) * 100;
-    const currentEmotion = mockEmotionData.current as "happy" | "neutral" | "frustrated" | "focused";
 
     return (
-        <div className="grid lg:grid-cols-3 gap-6 animate-in fade-in duration-500">
-            {/* Video/Content Area */}
-            <div className="lg:col-span-2">
-                <Card className="overflow-hidden bg-black/20 border-primary/20">
-                    <div className="relative aspect-video bg-gradient-to-br from-primary/10 to-secondary/10">
-                        {/* Mock Video Placeholder */}
-                        <div className="absolute inset-0 flex items-center justify-center">
-                            <div className="text-center p-6">
-                                <div className="w-20 h-20 rounded-full bg-primary/20 flex items-center justify-center mb-4 mx-auto backdrop-blur-sm">
-                                    <Play className="h-10 w-10 text-primary" />
-                                </div>
-                                <p className="text-lg font-medium text-foreground">{session.title}</p>
-                                <p className="text-sm text-muted-foreground capitalize">{session.method.replace('-', ' ')} Learning Session</p>
-                            </div>
-                        </div>
+        <div className="grid lg:grid-cols-4 gap-6 h-full">
+            {/* Video/Content Area - Takes up 3 columns */}
+            <div className="lg:col-span-3 flex flex-col gap-4">
+                <Card className="flex-1 overflow-hidden bg-black border-primary/20 relative group">
+                    <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-secondary/5 z-0" />
 
-                        {/* Eye Tracking Overlay */}
-                        {showEyeTracking && (
-                            <EyeTrackingOverlay points={mockEyeTrackingData} />
+                    {/* Main Video Content Placeholder */}
+                    <div className="relative z-10 h-full flex flex-col items-center justify-center p-12">
+                        <div className="w-24 h-24 rounded-full bg-primary/20 flex items-center justify-center mb-6 backdrop-blur-sm animate-pulse">
+                            <Play className="h-12 w-12 text-primary" />
+                        </div>
+                        <h2 className="text-3xl font-bold text-white mb-2">{session.title}</h2>
+                        <p className="text-xl text-white/70 capitalize">{session.method.replace('-', ' ')} Learning Session</p>
+
+                        {!isPlaying && (
+                            <Button size="lg" className="mt-8 text-lg px-8" onClick={() => setIsPlaying(true)}>
+                                <Play className="mr-2 h-6 w-6" /> Start Session
+                            </Button>
                         )}
                     </div>
 
-                    {/* Video Controls */}
-                    <CardContent className="p-4">
+                    {/* Webcam Overlay - Bottom Right */}
+                    <div className="absolute bottom-4 right-4 z-20 w-64 h-48 shadow-2xl rounded-xl overflow-hidden border-2 border-white/20 transition-transform hover:scale-105">
+                        <WebcamFaceMesh
+                            width={256}
+                            height={192}
+                            onMetricsUpdate={handleMetricsUpdate}
+                        />
+                        <div className="absolute bottom-2 left-2 bg-black/60 px-2 py-1 rounded text-[10px] text-white font-mono">
+                            LIVE ANALYSIS
+                        </div>
+                    </div>
+
+                    {/* Controls Overlay */}
+                    <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent p-6 z-10 opacity-0 group-hover:opacity-100 transition-opacity">
                         <div className="space-y-4">
-                            <Progress value={progressPercent} className="h-2" />
+                            <Progress value={progressPercent} className="h-1.5" />
                             <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-4">
                                     <Button
-                                        variant="outline"
+                                        variant="ghost"
                                         size="icon"
                                         onClick={() => setIsPlaying(!isPlaying)}
-                                        className="h-8 w-8"
+                                        className="text-white hover:bg-white/20"
                                     >
-                                        {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                                        {isPlaying ? <Pause className="h-6 w-6" /> : <Play className="h-6 w-6" />}
                                     </Button>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                                        <Volume2 className="h-4 w-4" />
+                                    <Button variant="ghost" size="icon" className="text-white hover:bg-white/20">
+                                        <Volume2 className="h-6 w-6" />
                                     </Button>
-                                    <span className="text-sm text-muted-foreground font-mono">
-                                        {formatTime(currentTime)} / {session.duration}:00
+                                    <span className="text-white font-mono">
+                                        {formatTime(currentTime)} / {formatTime(session.duration * 60)}
                                     </span>
                                 </div>
-                                <div className="flex items-center gap-2">
-                                    <Button
-                                        variant={showEyeTracking ? "secondary" : "ghost"}
-                                        size="sm"
-                                        onClick={() => setShowEyeTracking(!showEyeTracking)}
-                                        className="text-xs h-8"
-                                    >
-                                        <Eye className="h-3 w-3 mr-2" />
-                                        Eye Tracking
-                                    </Button>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                                        <Maximize2 className="h-4 w-4" />
-                                    </Button>
-                                </div>
+                                <Button variant="ghost" size="icon" className="text-white hover:bg-white/20">
+                                    <Maximize2 className="h-6 w-6" />
+                                </Button>
                             </div>
                         </div>
-                    </CardContent>
+                    </div>
                 </Card>
             </div>
 
-            {/* Real-time Metrics */}
-            <div className="space-y-4">
+            {/* Real-time Metrics Sidebar - Takes up 1 column */}
+            <div className="lg:col-span-1 space-y-4 overflow-y-auto pr-2">
                 {/* Attention Ring */}
-                <Card className="bg-card/50 backdrop-blur-sm">
+                <Card className="bg-card/80 backdrop-blur-sm border-primary/20">
                     <CardHeader className="pb-2 pt-4">
                         <CardTitle className="text-sm flex items-center gap-2">
                             <Brain className="h-4 w-4 text-primary" />
@@ -149,39 +162,43 @@ export function SessionPlayer({ session, onComplete, onNext, autoPlay = false }:
                             value={Math.round(attention)}
                             label="Attention"
                             color="primary"
-                            size={120}
+                            size={140}
+                            strokeWidth={12}
                         />
                     </CardContent>
                 </Card>
 
-                {/* Focus & Engagement */}
-                <Card className="bg-card/50 backdrop-blur-sm">
+                {/* Focus (EEG) */}
+                <Card className="bg-card/80 backdrop-blur-sm border-secondary/20">
                     <CardHeader className="pb-2 pt-4">
                         <CardTitle className="text-sm flex items-center gap-2">
-                            <Eye className="h-4 w-4 text-secondary" />
-                            Focus & Engagement
+                            <Activity className="h-4 w-4 text-secondary" />
+                            EEG Focus (Simulated)
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4 pb-4">
-                        <div>
-                            <div className="flex justify-between text-xs mb-1">
-                                <span className="text-muted-foreground">Focus Level</span>
-                                <span className="font-medium">{Math.round(focus)}%</span>
-                            </div>
-                            <Progress value={focus} className="h-1.5" />
+                        <div className="h-24 flex items-end gap-1 justify-between px-2">
+                            {/* Fake EEG bars */}
+                            {Array.from({ length: 10 }).map((_, i) => (
+                                <div
+                                    key={i}
+                                    className="w-2 bg-secondary/60 rounded-t-sm transition-all duration-300"
+                                    style={{
+                                        height: `${Math.max(10, focus + (Math.random() * 40 - 20))}%`,
+                                        opacity: 0.5 + (i / 20)
+                                    }}
+                                />
+                            ))}
                         </div>
-                        <div>
-                            <div className="flex justify-between text-xs mb-1">
-                                <span className="text-muted-foreground">Engagement</span>
-                                <span className="font-medium">{Math.round(engagement)}%</span>
-                            </div>
-                            <Progress value={engagement} className="h-1.5" />
+                        <div className="flex justify-between text-xs">
+                            <span className="text-muted-foreground">Signal Quality</span>
+                            <span className="text-green-500 font-bold">EXCELLENT</span>
                         </div>
                     </CardContent>
                 </Card>
 
                 {/* Emotion Detection */}
-                <Card className="bg-card/50 backdrop-blur-sm">
+                <Card className="bg-card/80 backdrop-blur-sm border-pink-500/20">
                     <CardHeader className="pb-2 pt-4">
                         <CardTitle className="text-sm flex items-center gap-2">
                             <Heart className="h-4 w-4 text-pink-500" />
@@ -189,24 +206,29 @@ export function SessionPlayer({ session, onComplete, onNext, autoPlay = false }:
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="pb-4">
-                        <div className="flex justify-center mb-2">
-                            <EmotionIndicator emotion={currentEmotion} size="md" />
+                        <div className="flex flex-col items-center mb-4">
+                            <EmotionIndicator emotion={currentEmotion as any} size="lg" />
+                            <p className="mt-2 font-medium capitalize text-lg">{currentEmotion}</p>
                         </div>
-                        <div className="flex justify-center gap-1">
-                            {mockEmotionData.history.slice(-4).map((item, i) => (
-                                <EmotionIndicator
-                                    key={i}
-                                    emotion={item.emotion as any}
-                                    size="sm"
-                                    showLabel={false}
-                                />
-                            ))}
+                        <div className="space-y-2">
+                            <p className="text-xs text-muted-foreground">Recent Emotions:</p>
+                            <div className="flex justify-center gap-2">
+                                {emotionHistory.length > 0 ? emotionHistory.map((item, i) => (
+                                    <div key={i} title={item.time}>
+                                        <EmotionIndicator
+                                            emotion={item.emotion as any}
+                                            size="sm"
+                                            showLabel={false}
+                                        />
+                                    </div>
+                                )) : <span className="text-xs text-muted-foreground">No history yet...</span>}
+                            </div>
                         </div>
                     </CardContent>
                 </Card>
 
                 {onNext && (
-                    <Button onClick={onNext} className="w-full" variant="secondary">
+                    <Button onClick={onNext} className="w-full py-6 text-lg shadow-lg shadow-primary/20" variant="default">
                         Next Session
                     </Button>
                 )}

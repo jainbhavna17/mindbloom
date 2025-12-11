@@ -89,14 +89,10 @@ export default function AssessmentPage() {
               key={session.id}
               className={cn(
                 "rounded-2xl border transition-all duration-300 overflow-hidden",
-                isActive
-                  ? "bg-card border-primary/50 shadow-lg ring-1 ring-primary/20"
-                  : "bg-card/50 border-border hover:border-primary/30 hover:bg-card/80"
+                "bg-card/50 border-border hover:border-primary/30 hover:bg-card/80"
               )}
             >
-              <button
-                onClick={() => !isLocked && toggleSession(session.id)}
-                disabled={isLocked}
+              <div
                 className={cn(
                   "w-full flex items-center justify-between p-6 text-left transition-colors",
                   isLocked && "opacity-50 cursor-not-allowed"
@@ -106,8 +102,7 @@ export default function AssessmentPage() {
                   <div className={cn(
                     "w-12 h-12 rounded-full flex items-center justify-center text-lg font-bold transition-colors",
                     isCompleted ? "bg-green-500/20 text-green-500" :
-                      isActive ? "bg-primary text-primary-foreground" :
-                        isLocked ? "bg-muted text-muted-foreground" : "bg-primary/20 text-primary"
+                      isLocked ? "bg-muted text-muted-foreground" : "bg-primary/20 text-primary"
                   )}>
                     {isCompleted ? <CheckCircle2 className="h-6 w-6" /> : session.id}
                   </div>
@@ -123,28 +118,22 @@ export default function AssessmentPage() {
                 </div>
 
                 <div className="flex items-center gap-4">
-                  {!isLocked && !isActive && !isCompleted && (
-                    <span className="text-sm font-medium text-primary flex items-center">
-                      Start <Play className="ml-2 h-4 w-4" />
-                    </span>
+                  {!isLocked && !isCompleted && (
+                    <Button asChild>
+                      <Link to={`/session/${session.id}`}>
+                        Start <Play className="ml-2 h-4 w-4" />
+                      </Link>
+                    </Button>
                   )}
-                  {!isLocked && (
-                    isActive ? <ChevronUp className="h-5 w-5 text-muted-foreground" /> : <ChevronDown className="h-5 w-5 text-muted-foreground" />
+                  {isCompleted && (
+                    <Button variant="outline" asChild>
+                      <Link to={`/session/${session.id}`}>
+                        Replay <Play className="ml-2 h-4 w-4" />
+                      </Link>
+                    </Button>
                   )}
                 </div>
-              </button>
-
-              {/* Inline Player */}
-              {isActive && (
-                <div className="border-t border-border/50 p-6 bg-black/5">
-                  <SessionPlayer
-                    session={session}
-                    autoPlay={true}
-                    onComplete={() => handleSessionComplete(session.id)}
-                    onNext={() => handleNext(session.id)}
-                  />
-                </div>
-              )}
+              </div>
             </div>
           );
         })}

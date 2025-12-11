@@ -1,8 +1,8 @@
 import { cn } from "@/lib/utils";
-import { Smile, Meh, Frown, Focus } from "lucide-react";
+import { Smile, Meh, Frown, Focus, EyeOff } from "lucide-react";
 
 interface EmotionIndicatorProps {
-  emotion: "happy" | "neutral" | "frustrated" | "focused";
+  emotion: "happy" | "neutral" | "frustrated" | "focused" | "unfocused";
   size?: "sm" | "md" | "lg";
   showLabel?: boolean;
   className?: string;
@@ -37,6 +37,13 @@ const emotionConfig = {
     textColor: "text-blue-600",
     borderColor: "border-blue-200",
   },
+  unfocused: {
+    icon: EyeOff,
+    label: "Unfocused",
+    bgColor: "bg-orange-100",
+    textColor: "text-orange-600",
+    borderColor: "border-orange-200",
+  }
 };
 
 const sizeStyles = {
@@ -51,11 +58,11 @@ const iconSizes = {
   lg: "h-8 w-8",
 };
 
-export function EmotionIndicator({ 
-  emotion, 
-  size = "md", 
+export function EmotionIndicator({
+  emotion,
+  size = "md",
   showLabel = true,
-  className 
+  className
 }: EmotionIndicatorProps) {
   const config = emotionConfig[emotion];
   const Icon = config.icon;
