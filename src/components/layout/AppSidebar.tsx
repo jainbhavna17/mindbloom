@@ -46,10 +46,10 @@ export function AppSidebar() {
     <Sidebar collapsible="icon" className="border-r-0">
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-3">
-          <img src={logo} alt="NeuroNest Logo" className="w-10 h-10 object-contain" />
+          <img src={logo} alt="MindBloom Logo" className="w-10 h-10 object-contain" />
           {!isCollapsed && (
             <div>
-              <h1 className="text-lg font-bold text-sidebar-foreground">NeuroNest</h1>
+              <h1 className="text-lg font-bold text-sidebar-foreground">MindBloom</h1>
               <p className="text-xs text-sidebar-foreground/70">Learning Made Personal</p>
             </div>
           )}

@@ -3,15 +3,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { mockLearningDNA, mockSessions } from "@/lib/mockData";
-import { 
-  Dna, 
-  Brain, 
-  Clock, 
-  Star, 
-  AlertCircle, 
-  Sun, 
-  Eye, 
-  Ear, 
+import {
+  Dna,
+  Brain,
+  Clock,
+  Star,
+  AlertCircle,
+  Sun,
+  Eye,
+  Ear,
   Hand,
   Lightbulb,
   Share2,
@@ -33,6 +33,8 @@ import {
   Tooltip,
   Cell,
 } from "recharts";
+import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
 
 const radarData = [
   { subject: 'Visual', score: 85, fullMark: 100 },
@@ -61,8 +63,34 @@ const colors = {
 };
 
 export default function LearningDNAPage() {
+  const handleExportPDF = async () => {
+    const element = document.getElementById('report-content');
+    if (!element) return;
+
+    const canvas = await html2canvas(element, {
+      scale: 2,
+      useCORS: true,
+      logging: false,
+      backgroundColor: '#ffffff' // Ensure white background for the PDF
+    });
+
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF({
+      orientation: 'portrait',
+      unit: 'px',
+      format: 'a4'
+    });
+
+    const imgProps = pdf.getImageProperties(imgData);
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+
+    pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+    pdf.save('learning-dna-report.pdf');
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" id="report-content">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
@@ -81,7 +109,7 @@ export default function LearningDNAPage() {
             <Share2 className="h-4 w-4 mr-2" />
             Share
           </Button>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" onClick={handleExportPDF}>
             <Download className="h-4 w-4 mr-2" />
             Export PDF
           </Button>
@@ -157,13 +185,13 @@ export default function LearningDNAPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <RadarChart data={radarData}>
                   <PolarGrid stroke="hsl(var(--border))" />
-                  <PolarAngleAxis 
-                    dataKey="subject" 
+                  <PolarAngleAxis
+                    dataKey="subject"
                     tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
                   />
-                  <PolarRadiusAxis 
-                    angle={30} 
-                    domain={[0, 100]} 
+                  <PolarRadiusAxis
+                    angle={30}
+                    domain={[0, 100]}
                     tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
                   />
                   <Radar
@@ -189,14 +217,14 @@ export default function LearningDNAPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={sessionScores} layout="vertical">
                   <XAxis type="number" domain={[0, 100]} />
-                  <YAxis 
-                    type="category" 
-                    dataKey="name" 
+                  <YAxis
+                    type="category"
+                    dataKey="name"
                     width={80}
                     tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
                   />
-                  <Tooltip 
-                    contentStyle={{ 
+                  <Tooltip
+                    contentStyle={{
                       backgroundColor: 'hsl(var(--card))',
                       border: '1px solid hsl(var(--border))',
                       borderRadius: '8px'
@@ -226,7 +254,7 @@ export default function LearningDNAPage() {
           <CardContent>
             <ul className="space-y-3">
               {mockLearningDNA.strengths.map((strength, i) => (
-                <li key={i} className="flex items-center gap-3 p-3 rounded-lg bg-green-50 border border-green-100">
+                <li key={i} className="flex items-center gap-3 p-3 rounded-lg bg-green-500/10 border border-green-500/20">
                   <div className="w-2 h-2 rounded-full bg-green-500" />
                   <span className="text-foreground">{strength}</span>
                 </li>
@@ -245,7 +273,7 @@ export default function LearningDNAPage() {
           <CardContent>
             <ul className="space-y-3">
               {mockLearningDNA.supportAreas.map((area, i) => (
-                <li key={i} className="flex items-center gap-3 p-3 rounded-lg bg-amber-50 border border-amber-100">
+                <li key={i} className="flex items-center gap-3 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20">
                   <div className="w-2 h-2 rounded-full bg-amber-500" />
                   <span className="text-foreground">{area}</span>
                 </li>

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import logo from "@/assets/logo.png";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Users, Stethoscope, UserCog, ArrowRight, Brain, Heart, Sparkles } from "lucide-react";
@@ -17,7 +18,7 @@ const roles = [
     title: "I'm a Therapist",
     description: "Access detailed analytics, add session notes, and manage treatment plans",
     icon: Stethoscope,
-    href: "/parent",
+    href: "/specialist",
     color: "bg-secondary/20 text-secondary",
   },
   {
@@ -66,13 +67,17 @@ export default function HomePage() {
               <span className="text-sm font-medium text-primary">AI-Powered Personalized Learning</span>
             </div>
 
+            <div className="flex justify-center mb-8">
+              <img src={logo} alt="MindBloom Logo" className="w-40 h-40 object-contain drop-shadow-2xl" />
+            </div>
+
             <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight mb-6 bg-clip-text text-transparent bg-gradient-to-r from-white via-white/90 to-white/70">
               Unlock Your Child's <br />
               <span className="text-primary">Full Potential</span>
             </h1>
 
             <p className="text-xl text-muted-foreground mb-10 max-w-2xl mx-auto leading-relaxed">
-              NeuroNest combines EEG technology with adaptive AI to create a learning experience that evolves with your child.
+              MindBloom combines EEG technology with adaptive AI to create a learning experience that evolves with your child.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">

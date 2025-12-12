@@ -1,4 +1,4 @@
-// Mock data for NeuroNest platform
+// Mock data for MindBloom platform
 
 export const pedagogyMethods = [
   { id: 'visual', name: 'Visual Learning', icon: 'Eye', description: 'Learning through images, videos, and visual aids' },
