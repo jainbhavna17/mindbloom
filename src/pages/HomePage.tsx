@@ -72,7 +72,8 @@ export default function HomePage() {
             </div>
 
             <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight mb-6 bg-clip-text text-transparent bg-gradient-to-r from-white via-white/90 to-white/70">
-              Unlock Your Child's <br />
+             
+             Your Child's <br />
               <span className="text-primary">Full Potential</span>
             </h1>
 
