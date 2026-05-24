@@ -12,3 +12,5 @@ server/venv
 server/__pycache__
 server/*.db
 server/.env
+server/*.log
+server/generated/

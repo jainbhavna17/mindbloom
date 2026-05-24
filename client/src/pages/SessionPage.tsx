@@ -22,7 +22,7 @@ export default function SessionPage() {
   };
 
   return (
-    <div className="h-screen w-screen bg-background flex flex-col overflow-hidden relative">
+    <div className="min-h-screen w-full bg-background flex flex-col relative">
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-4 border-b bg-card/50 backdrop-blur-sm z-10">
         <div className="flex items-center gap-4">
@@ -46,7 +46,7 @@ export default function SessionPage() {
       </div>
 
       {/* Player Container */}
-      <div className="flex-1 p-6 overflow-hidden">
+      <div className="flex-1 p-4 md:p-6 overflow-auto">
         <SessionPlayer
           session={session}
           onNext={handleNext}

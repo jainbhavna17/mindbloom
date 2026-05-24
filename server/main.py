@@ -1,15 +1,28 @@
+from pathlib import Path
+
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta, timezone
 from jose import jwt, JWTError
 
 import models, schemas
+from ai_generator import (
+    GENERATED_DIR,
+    build_presentation_content,
+    build_story_content,
+    build_worksheet_content,
+    create_presentation_file,
+    create_story_file,
+    create_worksheet_file,
+)
 from database import SessionLocal, engine
 
 models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
+SESSION_SLIDES_DIR = Path(r"D:\capstone")
 
 # Configuration
 SECRET_KEY = "simple_secret_key"
@@ -89,3 +102,98 @@ def read_users_me(token: str, db: Session = Depends(get_db)):
     if user is None:
         raise HTTPException(status_code=401, detail="User not found")
     return user
+
+
+@app.post("/api/generate-presentation", response_model=schemas.GeneratedArtifactResponse)
+def generate_presentation(payload: schemas.AIGenerateRequest):
+    content = build_presentation_content(payload.topic, payload.description, payload.grade_level)
+    filename = create_presentation_file(content)
+    return {
+        "title": content["title"],
+        "description": content["summary"],
+        "filename": filename,
+        "download_url": f"http://localhost:8000/api/download/{filename}",
+        "preview_kind": "slides",
+        "slides": content["slides"],
+        "sections": [],
+    }
+
+
+@app.post("/api/generate-worksheet", response_model=schemas.GeneratedArtifactResponse)
+def generate_worksheet(payload: schemas.AIGenerateRequest):
+    content = build_worksheet_content(payload.topic, payload.description, payload.grade_level)
+    filename = create_worksheet_file(content)
+    return {
+        "title": content["title"],
+        "description": content["summary"],
+        "filename": filename,
+        "download_url": f"http://localhost:8000/api/download/{filename}",
+        "preview_kind": "document",
+        "slides": [],
+        "sections": content["sections"],
+    }
+
+
+@app.post("/api/generate-story", response_model=schemas.GeneratedArtifactResponse)
+def generate_story(payload: schemas.AIGenerateRequest):
+    content = build_story_content(payload.topic, payload.description, payload.grade_level)
+    filename = create_story_file(content)
+    return {
+        "title": content["title"],
+        "description": content["summary"],
+        "filename": filename,
+        "download_url": f"http://localhost:8000/api/download/{filename}",
+        "preview_kind": "document",
+        "slides": [],
+        "sections": content["paragraphs"],
+    }
+
+
+@app.get("/api/download/{filename}")
+def download_generated_file(filename: str):
+    if Path(filename).name != filename:
+        raise HTTPException(status_code=400, detail="Invalid filename")
+
+    file_path = GENERATED_DIR / filename
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Generated file not found")
+
+    media_type = "application/octet-stream"
+    if file_path.suffix == ".pptx":
+        media_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    elif file_path.suffix == ".pdf":
+        media_type = "application/pdf"
+
+    return FileResponse(path=file_path, filename=filename, media_type=media_type)
+
+
+@app.get("/api/session-slides")
+def list_session_slides():
+    if not SESSION_SLIDES_DIR.exists():
+        raise HTTPException(status_code=404, detail="Session slides directory not found")
+
+    slides = sorted(SESSION_SLIDES_DIR.glob("slide*.png"))
+    if not slides:
+        raise HTTPException(status_code=404, detail="No session slides found")
+
+    return {
+        "slides": [
+            {
+                "name": slide.name,
+                "url": f"http://localhost:8000/api/session-slides/{slide.name}",
+            }
+            for slide in slides
+        ]
+    }
+
+
+@app.get("/api/session-slides/{filename}")
+def get_session_slide(filename: str):
+    if Path(filename).name != filename:
+        raise HTTPException(status_code=400, detail="Invalid filename")
+
+    file_path = SESSION_SLIDES_DIR / filename
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Session slide not found")
+
+    return FileResponse(path=file_path, filename=filename, media_type="image/png")

@@ -5,8 +5,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { mockAIContent, mockLearningDNA } from "@/lib/mockData";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { mockLearningDNA } from "@/lib/mockData";
 import { 
   Bot, 
   Video, 
@@ -24,13 +30,40 @@ import {
 import { useToast } from "@/hooks/use-toast";
 
 type ContentType = "video" | "worksheet" | "slides" | "story";
+type PreviewKind = "slides" | "document";
+
+interface GeneratedArtifact {
+  title: string;
+  description: string;
+  filename: string;
+  download_url: string;
+  preview_kind: PreviewKind;
+  slides: Array<{
+    title: string;
+    bullets: string[];
+    speaker_notes?: string;
+  }>;
+  sections: string[];
+}
+
+const API_URL = "http://localhost:8000";
 
 export default function AITeacherPage() {
   const { toast } = useToast();
-  const [topic, setTopic] = useState("");
-  const [description, setDescription] = useState("");
+  const [topic, setTopic] = useState("Solar System");
+  const [gradeLevel, setGradeLevel] = useState("3rd Grade");
+  const [description, setDescription] = useState(
+    "Teach the solar system using simple language, strong visuals, and a short recap activity. Include the Sun, planets, and one fun fact students can remember."
+  );
   const [generating, setGenerating] = useState<ContentType | null>(null);
-  const [generatedContent, setGeneratedContent] = useState<ContentType[]>([]);
+  const [generatedContent, setGeneratedContent] = useState<Partial<Record<ContentType, GeneratedArtifact>>>({});
+  const [previewContent, setPreviewContent] = useState<GeneratedArtifact | null>(null);
+
+  const endpointMap: Record<Exclude<ContentType, "video">, string> = {
+    slides: "/api/generate-presentation",
+    worksheet: "/api/generate-worksheet",
+    story: "/api/generate-story",
+  };
 
   const handleGenerate = async (type: ContentType) => {
     if (!topic) {
@@ -42,18 +75,57 @@ export default function AITeacherPage() {
       return;
     }
 
+    if (type === "video") {
+      toast({
+        title: "Model Not Available",
+        description: "Video generation is not available yet. Use slides, worksheet, or story instead.",
+      });
+      return;
+    }
+
     setGenerating(type);
-    
-    // Simulate AI generation
-    await new Promise(resolve => setTimeout(resolve, 2500));
-    
-    setGenerating(null);
-    setGeneratedContent(prev => [...prev, type]);
-    
-    toast({
-      title: "Content Generated!",
-      description: `Your ${type} has been created based on the learner's DNA profile.`,
-    });
+
+    try {
+      const response = await fetch(`${API_URL}${endpointMap[type]}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic,
+          description,
+          grade_level: gradeLevel,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.detail || "Generation failed");
+      }
+
+      const artifact = await response.json() as GeneratedArtifact;
+      setGeneratedContent((prev) => ({ ...prev, [type]: artifact }));
+
+      toast({
+        title: "Content Generated",
+        description: `${artifact.title} is ready to preview or download.`,
+      });
+    } catch (error) {
+      toast({
+        title: "Generation failed",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setGenerating(null);
+    }
+  };
+
+  const handleDownload = (artifact: GeneratedArtifact) => {
+    const link = document.createElement("a");
+    link.href = artifact.download_url;
+    link.download = artifact.filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   };
 
   const contentTypes = [
@@ -62,7 +134,6 @@ export default function AITeacherPage() {
       title: "Video Lesson",
       icon: Video,
       description: "Create an engaging video lesson tailored to visual and story-based learning",
-      mock: mockAIContent.videoLesson,
       color: "bg-red-100 text-red-700",
     },
     {
@@ -70,7 +141,6 @@ export default function AITeacherPage() {
       title: "Interactive Worksheet",
       icon: FileText,
       description: "Generate a printable worksheet with games and visual activities",
-      mock: mockAIContent.worksheet,
       color: "bg-blue-100 text-blue-700",
     },
     {
@@ -78,7 +148,6 @@ export default function AITeacherPage() {
       title: "Slide Presentation",
       icon: Presentation,
       description: "Create animated slides with colorful visuals and simple concepts",
-      mock: mockAIContent.slides,
       color: "bg-green-100 text-green-700",
     },
     {
@@ -86,7 +155,6 @@ export default function AITeacherPage() {
       title: "Story Explanation",
       icon: BookOpen,
       description: "Write a custom story that teaches the concept through narrative",
-      mock: mockAIContent.story,
       color: "bg-amber-100 text-amber-700",
     },
   ];
@@ -155,7 +223,8 @@ export default function AITeacherPage() {
               <Input
                 id="grade"
                 placeholder="e.g., 1st Grade, Pre-K..."
-                defaultValue="3rd Grade"
+                value={gradeLevel}
+                onChange={(e) => setGradeLevel(e.target.value)}
               />
             </div>
           </div>
@@ -175,7 +244,8 @@ export default function AITeacherPage() {
       {/* Content Types */}
       <div className="grid md:grid-cols-2 gap-4">
         {contentTypes.map((content) => {
-          const isGenerated = generatedContent.includes(content.id);
+          const artifact = generatedContent[content.id];
+          const isGenerated = Boolean(artifact);
           const isGenerating = generating === content.id;
           
           return (
@@ -200,23 +270,25 @@ export default function AITeacherPage() {
                     {isGenerated ? (
                       <div className="p-3 rounded-lg bg-card border border-border mb-4">
                         <div className="flex items-center gap-2 mb-2">
-                          <span className="text-2xl">{content.mock.thumbnail}</span>
+                          <span className="text-2xl">
+                            {content.id === "video" ? "🎬" : content.id === "worksheet" ? "📝" : content.id === "slides" ? "📊" : "📖"}
+                          </span>
                           <div>
-                            <p className="font-medium text-foreground">{content.mock.title}</p>
+                            <p className="font-medium text-foreground">{artifact?.title}</p>
                             <p className="text-xs text-muted-foreground">
-                              {content.id === 'video' && `${(content.mock as any).duration}`}
-                              {content.id === 'worksheet' && `${(content.mock as any).pages} pages`}
-                              {content.id === 'slides' && `${(content.mock as any).slides} slides`}
-                              {content.id === 'story' && `${(content.mock as any).readingTime} read`}
+                              {content.id === "worksheet" && `${artifact?.sections.length ?? 0} sections`}
+                              {content.id === "slides" && `${artifact?.slides.length ?? 0} slides`}
+                              {content.id === "story" && `${artifact?.sections.length ?? 0} story blocks`}
                             </p>
                           </div>
                         </div>
+                        <p className="text-sm text-muted-foreground mb-3">{artifact?.description}</p>
                         <div className="flex gap-2">
-                          <Button size="sm" variant="outline">
+                          <Button size="sm" variant="outline" onClick={() => artifact && setPreviewContent(artifact)}>
                             <Play className="h-3 w-3 mr-1" />
                             Preview
                           </Button>
-                          <Button size="sm" variant="outline">
+                          <Button size="sm" variant="outline" onClick={() => artifact && handleDownload(artifact)}>
                             <Download className="h-3 w-3 mr-1" />
                             Download
                           </Button>
@@ -279,6 +351,50 @@ export default function AITeacherPage() {
           </ul>
         </CardContent>
       </Card>
+
+      <Dialog open={previewContent !== null} onOpenChange={(open) => !open && setPreviewContent(null)}>
+        <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{previewContent?.title}</DialogTitle>
+            <DialogDescription>{previewContent?.description}</DialogDescription>
+          </DialogHeader>
+
+          {previewContent?.preview_kind === "slides" ? (
+            <div className="space-y-4">
+              {previewContent.slides.map((slide, index) => (
+                <div key={`${slide.title}-${index}`} className="rounded-xl border p-5 bg-muted/20">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-semibold text-foreground">Slide {index + 1}: {slide.title}</h3>
+                    <Badge variant="outline">Preview</Badge>
+                  </div>
+                  <ul className="space-y-2 text-sm text-muted-foreground">
+                    {slide.bullets.map((bullet, bulletIndex) => (
+                      <li key={`${bullet}-${bulletIndex}`}>• {bullet}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {previewContent?.sections.map((section, index) => (
+                <div key={index} className="rounded-xl border p-4 bg-muted/20">
+                  <p className="text-sm whitespace-pre-line text-foreground">{section}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {previewContent && (
+            <div className="flex justify-end">
+              <Button onClick={() => handleDownload(previewContent)}>
+                <Download className="h-4 w-4 mr-2" />
+                Download
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

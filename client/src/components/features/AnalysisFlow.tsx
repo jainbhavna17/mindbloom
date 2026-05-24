@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { useToast } from "@/hooks/use-toast";
 import {
     Upload,
     FileText,
@@ -58,9 +59,38 @@ interface AnalysisFlowProps {
 }
 
 export function AnalysisFlow({ onComplete }: AnalysisFlowProps) {
+    const { toast } = useToast();
     const [step, setStep] = useState<'upload' | 'analyzing' | 'visualization' | 'attributes'>('upload');
     const [uploadProgress, setUploadProgress] = useState(0);
     const [data, setData] = useState<any[]>([]);
+    const [selectedFile, setSelectedFile] = useState<File | null>(null);
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+    const openFilePicker = () => fileInputRef.current?.click();
+
+    const beginAnalysis = (file: File) => {
+        const extension = file.name.split(".").pop()?.toLowerCase();
+        if (!extension || !["csv", "edf"].includes(extension)) {
+            toast({
+                title: "Unsupported file type",
+                description: "Please upload a .csv or .edf EEG file.",
+                variant: "destructive",
+            });
+            return;
+        }
+
+        setSelectedFile(file);
+        setUploadProgress(0);
+        setStep('analyzing');
+    };
+
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (file) {
+            beginAnalysis(file);
+        }
+        event.target.value = "";
+    };
 
     // Upload & Analysis Simulation
     useEffect(() => {
@@ -112,22 +142,29 @@ export function AnalysisFlow({ onComplete }: AnalysisFlowProps) {
                             <p className="text-xl text-muted-foreground">
                                 Upload your session's EEG recording file (CSV/EDF) to analyze neural patterns and focus intervals.
                             </p>
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                accept=".csv,.edf"
+                                className="hidden"
+                                onChange={handleFileChange}
+                            />
 
                             <div
                                 className="w-full h-48 border-2 border-dashed border-primary/30 rounded-xl flex flex-col items-center justify-center gap-4 hover:bg-primary/5 transition-colors cursor-pointer group"
-                                onClick={() => setStep('analyzing')}
+                                onClick={openFilePicker}
                             >
                                 <FileText className="h-12 w-12 text-muted-foreground group-hover:text-primary transition-colors" />
                                 <div className="text-center">
                                     <p className="font-medium text-lg">Drop your file here</p>
-                                    <p className="text-sm text-muted-foreground">or click to browse</p>
+                                    <p className="text-sm text-muted-foreground">or click to browse for a CSV/EDF file</p>
                                 </div>
                             </div>
 
                             <Button
                                 size="lg"
                                 className="w-full text-lg h-12"
-                                onClick={() => setStep('analyzing')}
+                                onClick={openFilePicker}
                             >
                                 Select File
                             </Button>
@@ -145,6 +182,11 @@ export function AnalysisFlow({ onComplete }: AnalysisFlowProps) {
                             </div>
                             <div className="space-y-4 w-full text-center">
                                 <h3 className="text-2xl font-bold">Processing Neural Signals...</h3>
+                                {selectedFile && (
+                                    <p className="text-sm text-muted-foreground">
+                                        {selectedFile.name}
+                                    </p>
+                                )}
                                 <Progress value={uploadProgress} className="h-2" />
                                 <p className="text-sm text-muted-foreground animate-pulse">
                                     {uploadProgress < 30 ? "Reading file..." :
