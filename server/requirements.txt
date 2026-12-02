@@ -7,3 +7,4 @@ python-multipart
 python-dotenv
 python-pptx
 reportlab
+google-generativeai

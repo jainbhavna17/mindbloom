@@ -1,0 +1,16 @@
+
+> vite_react_shadcn_ts@0.0.0 dev
+> vite --host 127.0.0.1 --port 8080
+
+
+  [32m[1mVITE[22m v5.4.19[39m  [2mready in [0m[1m329[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m8080[22m/[39m
+[2m11:50:13 AM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/AITeacherPage.tsx, /src/index.css[22m
+[2m11:50:13 AM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/features/AnalysisFlow.tsx, /src/index.css[22m
+[2m12:03:58 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/features/SessionPlayer.tsx, /src/index.css[22m
+[2m12:09:16 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/SessionPage.tsx, /src/index.css[22m
+[2m12:09:16 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/features/SessionPlayer.tsx, /src/index.css[22m
+[2m12:12:22 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/features/WebcamFaceMesh.tsx, /src/index.css[22m
+[2m12:15:53 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/features/SessionPlayer.tsx, /src/index.css[22m
+[2m12:17:26 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/features/SessionPlayer.tsx, /src/index.css[22m

@@ -64,8 +64,9 @@ export function SessionPlayer({ session, onComplete, onNext, autoPlay = false }:
             setSlidesLoading(true);
             setSlidesError(null);
 
+            
             try {
-                const response = await fetch("http://localhost:8000/api/session-slides");
+                const response = await fetch(`${import.meta.env.VITE_API_URL ?? "http://localhost:8000"}/api/session-slides`);
                 if (!response.ok) {
                     const errorData = await response.json().catch(() => null);
                     throw new Error(errorData?.detail || "Unable to load session slides");
